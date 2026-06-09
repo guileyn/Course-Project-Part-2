@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------
+# Get the latest server JAR URL from:
+# https://www.minecraft.net/en-us/download/server
+# Copy the download link and paste it below.
+# ---------------------------------------------------------------
+minecraft_jar_url: "REPLACE_WITH_URL_FROM_https://www.minecraft.net/en-us/download/server"
+
+# Server filesystem layout
+minecraft_dir: "/opt/minecraft"
+
+# Must match the security group rule and server.properties
+minecraft_port: 25565
+
+# JVM heap size — must fit within instance RAM (t3.medium has 4G)
+java_heap_size: "2G"

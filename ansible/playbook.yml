@@ -1,0 +1,103 @@
+---
+- name: Configure Minecraft Server
+  hosts: minecraft
+  become: true
+  vars_files:
+    - vars.yml
+
+  tasks:
+    # ── System ──────────────────────────────────────────────────
+    - name: Update apt cache and upgrade packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+        cache_valid_time: 3600
+
+    - name: Install prerequisites
+      apt:
+        name:
+          - wget
+          - gnupg
+          - screen
+        state: present
+
+    # ── Java 25 via Adoptium ─────────────────────────────────────
+    - name: Add Adoptium GPG key
+      get_url:
+        url: https://packages.adoptium.net/artifactory/api/gpg/key/public
+        dest: /usr/share/keyrings/adoptium.asc
+        mode: "0644"
+
+    - name: Add Adoptium APT repository
+      apt_repository:
+        repo: "deb [signed-by=/usr/share/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb {{ ansible_distribution_release }} main"
+        state: present
+        filename: adoptium
+
+    - name: Install Temurin 25 JRE
+      apt:
+        name: temurin-25-jre
+        state: present
+        update_cache: yes
+
+    # ── Minecraft user and directory ─────────────────────────────
+    - name: Create minecraft system user
+      user:
+        name: minecraft
+        system: yes
+        home: "{{ minecraft_dir }}"
+        shell: /bin/bash
+        create_home: yes
+
+    - name: Create server directory
+      file:
+        path: "{{ minecraft_dir }}/server"
+        state: directory
+        owner: minecraft
+        group: minecraft
+        mode: "0755"
+
+    # ── Server files ─────────────────────────────────────────────
+    - name: Download Minecraft server JAR
+      get_url:
+        url: "{{ minecraft_jar_url }}"
+        dest: "{{ minecraft_dir }}/server/server.jar"
+        owner: minecraft
+        group: minecraft
+        mode: "0644"
+
+    - name: Accept EULA
+      copy:
+        content: "eula=true\n"
+        dest: "{{ minecraft_dir }}/server/eula.txt"
+        owner: minecraft
+        group: minecraft
+        mode: "0644"
+
+    - name: Configure server.properties
+      template:
+        src: templates/server.properties.j2
+        dest: "{{ minecraft_dir }}/server/server.properties"
+        owner: minecraft
+        group: minecraft
+        mode: "0644"
+
+    # ── systemd service ──────────────────────────────────────────
+    - name: Deploy minecraft systemd service
+      template:
+        src: templates/minecraft.service.j2
+        dest: /etc/systemd/system/minecraft.service
+        mode: "0644"
+      notify: Reload systemd
+
+    - name: Enable and start Minecraft service
+      systemd:
+        name: minecraft
+        enabled: yes
+        state: started
+        daemon_reload: yes
+
+  handlers:
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes

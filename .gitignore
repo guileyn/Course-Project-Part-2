@@ -1,0 +1,17 @@
+# Terraform state and local config
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.backup
+*.tfvars
+
+# Ansible generated inventory (contains live IP + key path)
+ansible/inventory.ini
+
+# SSH keys — never commit
+*.pem
+*.ppk
+
+# OS
+.DS_Store
+Thumbs.db

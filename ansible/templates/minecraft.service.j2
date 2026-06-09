@@ -1,0 +1,32 @@
+[Unit]
+Description=Minecraft Java Edition Server
+After=network.target
+Documentation=https://www.minecraft.net/en-us/download/server
+
+[Service]
+User=minecraft
+WorkingDirectory={{ minecraft_dir }}/server
+Type=simple
+
+ExecStart=/usr/bin/java -Xmx{{ java_heap_size }} -Xms{{ java_heap_size }} -jar server.jar nogui
+
+# Send SIGTERM for graceful shutdown — Minecraft catches this signal, saves the world,
+# and exits cleanly. This is the fix for the previous sysadmin's missing ExecStop:
+# without KillSignal=SIGTERM and a sufficient TimeoutStopSec, systemd would escalate
+# to SIGKILL before the world save buffer was flushed.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=60
+
+# Exit code 143 = SIGTERM, which is a normal shutdown — don't treat it as a failure
+SuccessExitStatus=143
+
+Restart=on-failure
+RestartSec=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=minecraft
+
+[Install]
+WantedBy=multi-user.target
