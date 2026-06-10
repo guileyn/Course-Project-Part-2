@@ -18,7 +18,7 @@ Rather than recreate the manual setup, I am automating the entire thing from scr
 
 - Any future sysadmin can redeploy the server in a single command.
 - The configuration lives in version control.
-- The shutdown problem is fixed properly: the new `systemd` service uses `screen` to keep a console attached to the server process and sends the `stop` command on shutdown before `systemd` is allowed to kill anything.
+- The shutdown problem is fixed properly: the new `systemd` service sends `SIGTERM` on shutdown and waits up to 60 seconds for the server to save and exit cleanly, rather than escalating to `SIGKILL` immediately.
 
 ### How it works
 
@@ -44,13 +44,7 @@ The following must be installed on the machine running the deployment:
 
 ### AWS Credentials
 
-Pull your temporary credentials from the **AWS Academy Learner Lab** and export them before running anything:
-
-```bash
-export AWS_ACCESS_KEY_ID=...
-export AWS_SECRET_ACCESS_KEY=...
-export AWS_SESSION_TOKEN=...
-```
+Pull your temporary credentials from the **AWS Academy Learner Lab** by clicking **AWS Details** at the top of the lab page. Export them before running the deploy script (see [Commands](#commands) below).
 
 Terraform picks these up automatically, so no credential configuration is needed in the scripts themselves.
 
